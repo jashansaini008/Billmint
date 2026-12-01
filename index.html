@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BillMint - Shop Billing App</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#f2f4f7;padding:15px}
+.box{max-width:480px;margin:auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 4px 15px rgba(0,0,0,.1)}
+h1{text-align:center;color:#0f9d58;font-size:28px}
+h1 span{color:#111}
+p{color:#555;font-size:14px;text-align:center;margin:8px 0}
+input{width:100%;padding:13px;margin:8px 0;border:1px solid #ddd;border-radius:10px;font-size:16px}
+button{width:100%;padding:14px;border:none;border-radius:10px;background:#0f9d58;color:#fff;font-size:17px;font-weight:bold;cursor:pointer;margin-top:8px}
+button.blue{background:#1a73e8}
+button.orange{background:#ff6d00}
+.hidden{display:none}
+.top{display:flex;justify-content:space-between;align-items:center}
+.badge{background:#e8f5e9;color:#0f9d58;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.item{display:flex;gap:8px}
+.item input{flex:1}
+.bill{background:#f9f9f9;padding:12px;border-radius:10px;margin-top:12px}
+.bill div{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
+.total{font-weight:bold;font-size:18px;border-top:1px dashed #ccc}
+.success{background:#e8f5e9;border:1px solid #0f9d58;padding:15px;border-radius:12px;text-align:center}
+.success h2{color:#0f9d58}
+.qr{width:180px;height:180px;background:#eee;display:flex;align-items:center;justify-content:center;margin:12px auto;border-radius:12px;font-weight:bold;text-align:center}
+small{color:#888}
+</style>
+</head>
+<body>
+
+<div class="box" id="lockScreen">
+  <h1>Bill<span>Mint</span> 🧾</h1>
+  <p>Shop Billing, Made Easy</p>
+  <div id="trialInfo" style="text-align:center;background:#fff3e0;padding:10px;border-radius:10px">🎉 <b>1 Month FREE Trial</b> is running</div>
+  <br>
+  <p><b>Enter Your Code</b> <br><small>If your trial is over</small></p>
+  <input id="codeInput" placeholder="Example - BILL-101">
+  <button onclick="checkCode()">Open BillMint</button>
+  <button class="blue" onclick="showTrial()">Continue Without Code - FREE Trial</button>
+  <button class="orange" onclick="showPay()">Need Code? Pay Now</button>
+  <p><small>First Month FREE, then only ₹1999 / Month</small></p>
+</div>
+
+<div class="box hidden" id="payScreen">
+  <h1>Bill<span>Mint</span></h1>
+  <p><b>1 Month Plan - ₹1999</b></p>
+  <div class="qr">QR WILL BE HERE<br>Your UPI QR</div>
+  <p>Scan QR and Pay ₹1999</p>
+  <input id="utrInput" placeholder="Enter UTR Number (12 digit)">
+  <input id="mobileInput" placeholder="Enter Your WhatsApp Number">
+  <button onclick="submitPay()">Payment Done - Submit</button>
+  <button class="blue" onclick="backToLock()">Go Back</button>
+</div>
+
+<div class="box hidden" id="successScreen">
+  <div class="success">
+    <h2>Payment Received! ✅</h2>
+    <br>
+    <p><b>Your Code will be sent to your WhatsApp<br>within 24 Hours.</b></p>
+    <br>
+    <p>Till then you can use <b>1 Month FREE Trial</b>.<br>Your work will not stop.</p>
+    <br>
+    <p><small>UTR: <span id="showUtr"></span><br>Mobile: <span id="showMobile"></span></small></p>
+  </div>
+  <button onclick="showTrial()">Start FREE Trial</button>
+</div>
+
+<div class="box hidden" id="mainApp">
+  <div class="top"><h1 style="font-size:22px">Bill<span>Mint</span></h1><span class="badge" id="statusBadge">FREE TRIAL</span></div>
+  <p style="text-align:left">Shop Name</p>
+  <input id="shopName" placeholder="Example - Sharma General Store">
+  <p style="text-align:left">Customer Name</p>
+  <input id="custName" placeholder="Customer name">
+  <hr style="margin:10px 0">
+  <div class="item">
+    <input id="itemName" placeholder="Item name">
+    <input id="itemPrice" type="number" placeholder="Price ₹" style="max-width:100px">
+  </div>
+  <button class="blue" onclick="addItem()">+ Add Item</button>
+  <div class="bill" id="billList"><div><span>Item</span><span>Price</span></div></div>
+  <div class="bill"><div class="total"><span>Total</span><span id="totalAmt">₹0</span></div></div>
+  <button onclick="printBill()">Create Bill / Print</button>
+  <button class="orange" onclick="showPay()">Need Code? Pay Here</button>
+</div>
+
+<script>
+let firstOpen = localStorage.getItem('billmint_first');
+if(!firstOpen){ firstOpen = Date.now(); localStorage.setItem('billmint_first', firstOpen); }
+let daysLeft = 30 - Math.floor((Date.now() - firstOpen) / (1000*60*60*24));
+if(daysLeft < 0) daysLeft = 0;
+document.getElementById('trialInfo').innerHTML = "🎉 <b>"+daysLeft+" Days FREE Trial</b> left";
+
+let validCodes = ["BILL-101","BILL-102","BILL-103","BILL-104","BILL-105","BILL-106","BILL-107","BILL-108","BILL-109","BILL-110","MYBILLMINT1"];
+
+function checkCode(){
+  let c = document.getElementById('codeInput').value.trim().toUpperCase();
+  if(validCodes.includes(c)){
+    localStorage.setItem('billmint_code', c);
+    alert("Code is Correct! Welcome!");
+    showTrial(true);
+  } else {
+    alert("Wrong Code! Enter correct code or pay to get code.");
+  }
+}
+function showTrial(){
+  if(localStorage.getItem('billmint_code')){
+    document.getElementById('statusBadge').innerText = "PAID ✅";
+  } else if(daysLeft <= 0){
+    alert("1 Month Trial is over! Now you need Code.");
+    showPay(); return;
+  }
+  hideAll(); document.getElementById('mainApp').classList.remove('hidden');
+}
+function showPay(){ hideAll(); document.getElementById('payScreen').classList.remove('hidden'); }
+function backToLock(){ hideAll(); document.getElementById('lockScreen').classList.remove('hidden'); }
+function hideAll(){
+  document.getElementById('lockScreen').classList.add('hidden');
+  document.getElementById('payScreen').classList.add('hidden');
+  document.getElementById('successScreen').classList.add('hidden');
+  document.getElementById('mainApp').classList.add('hidden');
+}
+function submitPay(){
+  let utr = document.getElementById('utrInput').value.trim();
+  let mob = document.getElementById('mobileInput').value.trim();
+  if(utr.length < 10 || mob.length < 10){ alert("Please enter correct UTR and Mobile Number"); return; }
+  localStorage.setItem('billmint_utr', utr);
+  localStorage.setItem('billmint_mob', mob);
+  document.getElementById('showUtr').innerText = utr;
+  document.getElementById('showMobile').innerText = mob;
+  hideAll(); document.getElementById('successScreen').classList.remove('hidden');
+}
+let items = [];
+function addItem(){
+  let n = document.getElementById('itemName').value;
+  let p = Number(document.getElementById('itemPrice').value);
+  if(!n || !p){ alert("Enter Name and Price"); return; }
+  items.push({n,p});
+  let html = "<div><span>Item</span><span>Price</span></div>";
+  let total = 0;
+  items.forEach(it=>{ html += "<div><span>"+it.n+"</span><span>₹"+it.p+"</span></div>"; total+=it.p; });
+  document.getElementById('billList').innerHTML = html;
+  document.getElementById('totalAmt').innerText = "₹"+total;
+  document.getElementById('itemName').value=""; document.getElementById('itemPrice').value="";
+}
+function printBill(){
+  let shop = document.getElementById('shopName').value || "My Shop";
+  let cust = document.getElementById('custName').value || "Customer";
+  let total = document.getElementById('totalAmt').innerText;
+  let w = window.open('', '', 'width=400,height=600');
+  w.document.write("<h2>"+shop+"</h2><p>Customer: "+cust+"</p><hr>"+document.getElementById('billList').innerHTML+"<h3>Total: "+total+"</h3><p>Thank You! - Made with BillMint</p>");
+  w.print();
+}
+</script>
+</body>
+</html>
